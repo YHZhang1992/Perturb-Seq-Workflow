@@ -77,7 +77,11 @@ def gene_filter(adata, params: dict, target_genes: set[str]) -> tuple[np.ndarray
     group_support = np.zeros(adata.n_vars, dtype=int)
     groups = adata.obs[["condition", "assigned_target"]].astype(str).agg("|".join, axis=1)
     for group in groups.unique():
-        group_support = np.maximum(group_support, np.asarray((x[groups == group] > 0).sum(axis=0)).ravel())
+        # SciPy sparse indexing expects a NumPy boolean array. Passing a pandas
+        # Series worked with older SciPy releases but fails on current versions
+        # because the sparse indexer calls ``nonzero`` on the mask.
+        group_mask = groups.to_numpy() == group
+        group_support = np.maximum(group_support, np.asarray((x[group_mask] > 0).sum(axis=0)).ravel())
     # Step 3: Mark explicitly targeted genes so they remain available for plots
     # and biological annotation even if knockdown makes them rarely detected.
     target = adata.var.gene_symbol.astype(str).isin(target_genes).to_numpy()

@@ -209,6 +209,17 @@ tempCodeRunnerFile.py
 # PyPI configuration file
 .pypirc
 
+# Scientific data and generated run outputs
+results/
+runs/
+output/
+*.h5
+*.h5ad
+*.fastq
+*.fastq.gz
+*.bam
+*.bai
+
 # Marimo
 marimo/_static/
 marimo/_lsp/

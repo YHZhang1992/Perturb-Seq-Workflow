@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import platform
+from importlib.metadata import version
 from pathlib import Path
 
 import anndata
@@ -70,12 +71,15 @@ def run_preprocessing(config_path: str | Path) -> dict:
     # log(1 + expression) compresses very large values while preserving zeros.
     rna.X.data = np.log1p(rna.X.data)
     # Store parameters and software versions inside the result for reproducibility.
+    # AnnData/HDF5 cannot reliably encode a list of nested dictionaries. JSON
+    # strings preserve the complete resolved configuration without depending on
+    # version-specific implicit conversions in anndata or h5py.
     rna.uns.update({
-        "resolved_parameters": json.loads(json.dumps(cfg, default=str)),
+        "resolved_parameters_json": json.dumps(cfg, default=str, sort_keys=True),
         "design_assumptions": {"conditions": sorted(rna.obs.condition.unique()), "guide_assignment_uses_annotation": True},
         "missing_replicate_warning": "No biological replicates: all downstream inference is exploratory.",
-        "input_manifest": cfg["inputs"],
-        "software_versions": {"perturb_seq": __version__, "python": platform.python_version(), "anndata": anndata.__version__, "scipy": scipy.__version__},
+        "input_manifest_json": json.dumps(cfg["inputs"], default=str, sort_keys=True),
+        "software_versions": {"perturb_seq": __version__, "python": platform.python_version(), "anndata": version("anndata"), "scipy": scipy.__version__},
         "random_seed": cfg["random_seed"],
     })
     # Step 7: Export synchronized matrices, metadata, and file checksums.
